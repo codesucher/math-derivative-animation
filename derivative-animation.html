@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>导数的几何意义 — 交互式动画演示</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --bg: #0d1117;
+    --fg: #e6edf3;
+    --muted: #8b949e;
+    --accent: #58a6ff;
+    --accent2: #f78166;
+    --accent3: #a371f7;
+    --card: #161b22;
+    --border: #30363d;
+    --glow: rgba(88, 166, 255, 0.15);
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #ffffff;
+      --fg: #1f2328;
+      --muted: #656d76;
+      --accent: #0969da;
+      --accent2: #cf222e;
+      --accent3: #8250df;
+      --card: #f6f8fa;
+      --border: #d0d7de;
+      --glow: rgba(9, 105, 218, 0.1);
+    }
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans SC', sans-serif;
+    background: var(--bg);
+    color: var(--fg);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  .bg-grid {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    opacity: 0.03;
+    background-image:
+      linear-gradient(var(--fg) 1px, transparent 1px),
+      linear-gradient(90deg, var(--fg) 1px, transparent 1px);
+    background-size: 60px 60px;
+    animation: gridMove 20s linear infinite;
+  }
+  @keyframes gridMove {
+    from { background-position: 0 0; }
+    to { background-position: 60px 60px; }
+  }
+  .bg-glow {
+    position: fixed;
+    z-index: -1;
+    width: 600px;
+    height: 600px;
+    border-radius: 50%;
+    filter: blur(120px);
+    opacity: 0.4;
+    animation: glowFloat 8s ease-in-out infinite;
+  }
+  .glow-1 { top: -200px; right: -200px; background: var(--accent); }
+  .glow-2 { bottom: -200px; left: -200px; background: var(--accent2); animation-delay: -4s; }
+  @keyframes glowFloat {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    50% { transform: translate(30px, -20px) scale(1.1); }
+  }
+
+  header {
+    padding: 2rem 1.5rem 1rem;
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+  }
+  h1 {
+    font-size: clamp(1.5rem, 4vw, 2.5rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    background: linear-gradient(135deg, var(--accent), var(--accent3));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .subtitle {
+    color: var(--muted);
+    margin-top: 0.5rem;
+    font-size: 0.95rem;
+  }
+
+  main { flex: 1; display: grid; grid-template-columns: 1fr; gap: 1.5rem; padding: 1.5rem; max-width: 1400px; margin: 0 auto; width: 100%; }
+  @media (min-width: 1000px) { main { grid-template-columns: 1.2fr 1fr; align-items: start; } }
+
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  .panel-header {
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .panel-title { font-weight: 600; font-size: 1rem; }
+  .panel-badge {
+    font-size: 0.7rem;
+    padding: 0.2rem 0.5rem;
+    border-radius: 999px;
+    background: var(--glow);
+    color: var(--accent);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .canvas-wrap { position: relative; aspect-ratio: 4/3; background: var(--bg); }
+  #canvas { width: 100%; height: 100%; display: block; }
+
+  .derivative-wrap { aspect-ratio: 4/3; position: relative; }
+  #derivativeCanvas { width: 100%; height: 100%; display: block; }
+
+  .controls { display: flex; flex-wrap: wrap; gap: 1rem; padding: 1.25rem; align-items: center; }
+  .control-group { display: flex; flex-direction: column; gap: 0.35rem; flex: 1; min-width: 140px; }
+  .control-label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+  .slider-wrap { position: relative; }
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--border);
+    outline: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    box-shadow: 0 0 0 3px var(--card), 0 2px 8px rgba(0,0,0,0.3);
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.15); box-shadow: 0 0 0 4px var(--card), 0 4px 16px var(--glow); }
+  input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; border: none; border-radius: 50%; background: var(--accent); cursor: pointer; }
+  .slider-value { position: absolute; right: 0; top: -1.5rem; font-size: 0.75rem; color: var(--accent); font-variant-numeric: tabular-nums; font-weight: 600; }
+
+  .btn-group { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  button {
+    padding: 0.55rem 1.1rem;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--fg);
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  button:hover { border-color: var(--accent); color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #0d1117; }
+  button.primary:hover { background: #79b8ff; transform: translateY(-1px); box-shadow: 0 4px 16px var(--glow); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .info-panel { padding: 1.25rem; display: grid; gap: 1rem; }
+  .info-row { display: grid; grid-template-columns: auto 1fr; gap: 0.75rem; align-items: center; }
+  .info-label { font-size: 0.8rem; color: var(--muted); min-width: 80px; }
+  .info-value { font-family: 'SF Mono', 'Monaco', monospace; font-size: 0.95rem; font-weight: 600; color: var(--accent); }
+  .info-value.sec { color: var(--accent2); }
+  .info-value.third { color: var(--accent3); }
+
+  .explanation {
+    padding: 1.25rem;
+    line-height: 1.7;
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+  .explanation strong { color: var(--fg); }
+  .explanation .highlight { color: var(--accent); font-weight: 600; }
+  .explanation .highlight2 { color: var(--accent2); font-weight: 600; }
+  .explanation .highlight3 { color: var(--accent3); font-weight: 600; }
+
+  .progress-bar {
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+    margin: 0.5rem 0;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent3));
+    border-radius: 2px;
+    transition: width 0.1s linear;
+    width: 0%;
+  }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 1rem; padding: 0 1.25rem 1.25rem; font-size: 0.8rem; }
+  .legend-item { display: flex; align-items: center; gap: 0.5rem; }
+  .legend-color { width: 14px; height: 14px; border-radius: 3px; }
+  .legend-dashed { width: 28px; height: 2px; border-radius: 1px; background: repeating-linear-gradient(90deg, currentColor 0 6px, transparent 6px 12px); }
+
+  footer { padding: 1.5rem; text-align: center; color: var(--muted); font-size: 0.8rem; border-top: 1px solid var(--border); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+<div class="bg-grid"></div>
+<div class="bg-glow glow-1"></div>
+<div class="bg-glow glow-2"></div>
+
+<header>
+  <h1>导数的几何意义</h1>
+  <p class="subtitle">切线斜率 · 极限过程 · 导函数图像</p>
+</header>
+
+<main>
+  <section class="panel">
+    <div class="panel-header">
+      <span class="panel-title">函数 f(x) 与切线演示</span>
+      <span class="panel-badge">主视图</span>
+    </div>
+    <div class="canvas-wrap">
+      <canvas id="canvas"></canvas>
+    </div>
+    <div class="controls">
+      <div class="control-group">
+        <span class="control-label">时间进度</span>
+        <div class="slider-wrap">
+          <input type="range" id="timeSlider" min="0" max="100" value="0" step="1">
+          <span class="slider-value" id="timeValue">0%</span>
+        </div>
+      </div>
+      <div class="control-group">
+        <span class="control-label">x 位置</span>
+        <div class="slider-wrap">
+          <input type="range" id="xSlider" min="-300" max="300" value="0" step="1">
+          <span class="slider-value" id="xValue">0.00</span>
+        </div>
+      </div>
+      <div class="btn-group">
+        <button id="playBtn" class="primary">▶ 播放</button>
+        <button id="pauseBtn">⏸ 暂停</button>
+        <button id="resetBtn">↺ 重置</button>
+        <button id="slowBtn">🐢 慢速</button>
+      </div>
+    </div>
+    <div class="legend">
+      <div class="legend-item"><span class="legend-color" style="background:#4ec9b0"></span><span>函数 f(x) = x³/3 − x</span></div>
+      <div class="legend-item"><span class="legend-color" style="background:#f78166"></span><span>切线</span></div>
+      <div class="legend-item"><span class="legend-color" style="background:#58a6ff"></span><span>割线 (Δx → 0)</span></div>
+      <div class="legend-item"><span class="legend-color" style="background:#a371f7"></span><span>切点</span></div>
+      <div class="legend-item"><span class="legend-dashed" style="color:#8b949e"></span><span>导函数 f'(x) = x² − 1</span></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-header">
+      <span class="panel-title">导函数 f'(x) 图像构建</span>
+      <span class="panel-badge">同步演示</span>
+    </div>
+    <div class="derivative-wrap">
+      <canvas id="derivativeCanvas"></canvas>
+    </div>
+    <div class="info-panel">
+      <div class="info-row"><span class="info-label">当前 x</span><span class="info-value" id="infoX">0.00</span></div>
+      <div class="info-row"><span class="info-label">f(x)</span><span class="info-value" id="infoFx">0.00</span></div>
+      <div class="info-row"><span class="info-label">切线斜率 f'(x)</span><span class="info-value sec" id="infoSlope">−1.00</span></div>
+      <div class="info-row"><span class="info-label">割线斜率 (Δx)</span><span class="info-value third" id="infoSecant">−1.00</span></div>
+      <div class="info-row"><span class="info-label">当前 Δx</span><span class="info-value" id="infoDx">1.00</span></div>
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+    <div class="explanation" id="explanation">
+      <p><strong>导数的几何意义：</strong>函数 <span class="highlight">f(x)</span> 在点 <span class="highlight">x₀</span> 处的导数 <span class="highlight2">f'(x₀)</span>，就是曲线在该点<strong>切线的斜率</strong>。</p>
+      <p>动画演示 <span class="highlight">割线</span> 如何通过 <span class="highlight3">Δx → 0</span> 的极限过程，逐渐逼近成为 <span class="highlight2">切线</span>。同时右侧实时绘制导函数 <span class="highlight3">f'(x) = x² − 1</span> 的图像轨迹。</p>
+      <p>拖动滑块或点击播放，观察切点移动时，切线斜率如何变化，并对应生成导函数曲线上的点。</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  数学动画演示 · 基于 Canvas 2D · 支持键盘控制：空格播放/暂停，←/→调整进度
+</footer>
+
+<!-- 视频播放区域（CI 会注入 R2/GitHub Release 直链） -->
+<section class="panel" id="videoSection" style="display: none;">
+  <div class="panel-header">
+    <span class="panel-title">MP4 视频播放</span>
+    <span class="panel-badge">离线观看</span>
+  </div>
+  <div style="padding: 1.5rem; text-align: center;">
+    <video id="mathVideo" controls preload="metadata" style="max-width: 100%; border-radius: 8px; box-shadow: 0 4px 24px rgba(0,0,0,0.3);">
+      <source src="{{VIDEO_URL:derivative-animation.mp4}}" type="video/mp4">
+      您的浏览器不支持视频播放，请 <a id="videoDownloadLink" href="{{VIDEO_URL:derivative-animation.mp4}}" target="_blank">下载观看</a>。
+    </video>
+    <p style="margin-top: 1rem; color: var(--muted); font-size: 0.85rem;">
+      视频托管于 GitHub Release · 全球 CDN 加速 · 支持倍速、断点续传
+    </p>
+  </div>
+</section>
+
+<script>
+// ============= 核心数学函数 =============
+const f = x => x * x * x / 3 - x;           // f(x) = x³/3 - x
+const fp = x => x * x - 1;                   // f'(x) = x² - 1
+
+// ============= 状态管理 =============
+const state = {
+  t: 0,              // 时间参数 0-1
+  x: 0,              // 当前 x 位置 (-3 到 3)
+  dx: 1,             // 割线 Δx
+  playing: false,
+  speed: 1,          // 1=正常, 0.2=慢速
+  animationId: null,
+  tracePoints: [],   // 导函数轨迹点
+  showSecant: true,
+  phase: 0           // 0: 切线演示, 1: 导函数构建
+};
+
+// ============= 画布设置 =============
+const canvas = document.getElementById('canvas');
+const dCanvas = document.getElementById('derivativeCanvas');
+const ctx = canvas.getContext('2d');
+const dCtx = dCanvas.getContext('2d');
+
+let width = 0, height = 0, dWidth = 0, dHeight = 0;
+const DPR = window.devicePixelRatio || 1;
+
+const M = {
+  xMin: -3.5, xMax: 3.5,
+  yMin: -2.5, yMax: 2.5,
+  dxMin: -3.5, dxMax: 3.5,
+  dyMin: -1.5, dyMax: 8.5
+};
+
+function resize() {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  width = Math.floor(rect.width);
+  height = Math.floor(rect.height);
+  canvas.width = width * DPR;
+  canvas.height = height * DPR;
+  ctx.scale(DPR, DPR);
+
+  const dRect = dCanvas.parentElement.getBoundingClientRect();
+  dWidth = Math.floor(dRect.width);
+  dHeight = Math.floor(dRect.height);
+  dCanvas.width = dWidth * DPR;
+  dCanvas.height = dHeight * DPR;
+  dCtx.scale(DPR, DPR);
+}
+window.addEventListener('resize', resize);
+resize();
+
+const toX = (x) => (x - M.xMin) / (M.xMax - M.xMin) * width;
+const toY = (y) => height - (y - M.yMin) / (M.yMax - M.yMin) * height;
+const dToX = (x) => (x - M.dxMin) / (M.dxMax - M.dxMin) * dWidth;
+const dToY = (y) => dHeight - (y - M.dyMin) / (M.dyMax - M.dyMin) * dHeight;
+
+function drawAxes() {
+  ctx.strokeStyle = 'rgba(139,148,158,0.08)';
+  ctx.lineWidth = 1;
+  for (let i = -3; i <= 3; i++) {
+    const x = toX(i);
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke();
+  }
+  for (let i = -2; i <= 2; i++) {
+    const y = toY(i);
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(139,148,158,0.4)';
+  ctx.lineWidth = 1.5;
+  const zeroX = toX(0), zeroY = toY(0);
+  ctx.beginPath(); ctx.moveTo(0, zeroY); ctx.lineTo(width, zeroY); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(zeroX, 0); ctx.lineTo(zeroX, height); ctx.stroke();
+  drawArrow(ctx, width - 10, zeroY, width, zeroY);
+  drawArrow(ctx, zeroX, 10, zeroX, 0);
+  ctx.fillStyle = 'rgba(139,148,158,0.6)';
+  ctx.font = '11px monospace';
+  ctx.textAlign = 'center';
+  for (let i = -3; i <= 3; i++) if (i !== 0) {
+    ctx.fillText(i.toString(), toX(i), zeroY + 18);
+  }
+  ctx.textAlign = 'right';
+  for (let i = -2; i <= 2; i++) if (i !== 0) {
+    ctx.fillText(i.toString(), zeroX - 8, toY(i) + 4);
+  }
+}
+
+function drawArrow(ctx, x1, y1, x2, y2, size = 6) {
+  const angle = Math.atan2(y2 - y1, x2 - x1);
+  ctx.beginPath();
+  ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - size * Math.cos(angle - Math.PI/6), y2 - size * Math.sin(angle - Math.PI/6));
+  ctx.lineTo(x2 - size * Math.cos(angle + Math.PI/6), y2 - size * Math.sin(angle + Math.PI/6));
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawFunction() {
+  ctx.strokeStyle = '#4ec9b0';
+  ctx.lineWidth = 2.5;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  const steps = 400;
+  for (let i = 0; i <= steps; i++) {
+    const x = M.xMin + (M.xMax - M.xMin) * i / steps;
+    const y = f(x);
+    if (i === 0) ctx.moveTo(toX(x), toY(y));
+    else ctx.lineTo(toX(x), toY(y));
+  }
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(163,113,247,0.3)';
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([6, 4]);
+  ctx.beginPath();
+  for (let i = 0; i <= steps; i++) {
+    const x = M.xMin + (M.xMax - M.xMin) * i / steps;
+    const y = fp(x);
+    if (i === 0) ctx.moveTo(toX(x), toY(y));
+    else ctx.lineTo(toX(x), toY(y));
+  }
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+function drawTangentAndSecant() {
+  const x0 = state.x;
+  const y0 = f(x0);
+  const slope = fp(x0);
+  const dx = state.dx;
+  const x1 = x0 + dx;
+  const y1 = f(x1);
+  const secantSlope = (y1 - y0) / dx;
+
+  const px0 = toX(x0), py0 = toY(y0);
+  const px1 = toX(x1), py1 = toY(y1);
+
+  if (state.showSecant && Math.abs(dx) > 0.01) {
+    ctx.strokeStyle = '#58a6ff';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    const extend = 1.5;
+    const ex0 = x0 - extend * Math.abs(dx);
+    const ex1 = x1 + extend * Math.abs(dx);
+    const ey0 = y0 + (ex0 - x0) * secantSlope;
+    const ey1 = y1 + (ex1 - x1) * secantSlope;
+    ctx.moveTo(toX(ex0), toY(ey0));
+    ctx.lineTo(toX(ex1), toY(ey1));
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = '#58a6ff';
+    ctx.beginPath(); ctx.arc(px0, py0, 5, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(px1, py1, 5, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = 'rgba(88,166,255,0.2)';
+    ctx.beginPath(); ctx.arc(px0, py0, 10, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(px1, py1, 10, 0, Math.PI*2); ctx.fill();
+  }
+
+  ctx.strokeStyle = '#f78166';
+  ctx.lineWidth = 2.5;
+  ctx.lineCap = 'round';
+  const tangentLen = 2.5;
+  const tx0 = x0 - tangentLen;
+  const tx1 = x0 + tangentLen;
+  const ty0 = y0 + (tx0 - x0) * slope;
+  const ty1 = y0 + (tx1 - x0) * slope;
+  ctx.beginPath();
+  ctx.moveTo(toX(tx0), toY(ty0));
+  ctx.lineTo(toX(tx1), toY(ty1));
+  ctx.stroke();
+
+  ctx.fillStyle = '#a371f7';
+  ctx.shadowColor = '#a371f7';
+  ctx.shadowBlur = 12;
+  ctx.beginPath(); ctx.arc(px0, py0, 7, 0, Math.PI*2); ctx.fill();
+  ctx.shadowBlur = 0;
+
+  ctx.strokeStyle = 'rgba(163,113,247,0.4)';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([3, 3]);
+  const zeroY = toY(0);
+  ctx.beginPath(); ctx.moveTo(px0, py0); ctx.lineTo(px0, zeroY); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0, py0); ctx.lineTo(px0, py0); ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.fillStyle = '#f78166';
+  ctx.font = 'bold 13px monospace';
+  ctx.textAlign = 'left';
+  const labelX = toX(x0 + 0.5);
+  const labelY = toY(y0 + 0.5);
+  ctx.fillText(`斜率 = ${slope.toFixed(2)}`, labelX, labelY);
+  if (state.showSecant && Math.abs(dx) > 0.01) {
+    ctx.fillStyle = '#58a6ff';
+    ctx.fillText(`割线斜率 = ${secantSlope.toFixed(2)}`, labelX, labelY + 20);
+  }
+
+  return { slope, secantSlope, px0, py0 };
+}
+
+function drawDerivativeCanvas() {
+  dCtx.clearRect(0, 0, dWidth, dHeight);
+
+  dCtx.strokeStyle = 'rgba(139,148,158,0.08)';
+  dCtx.lineWidth = 1;
+  for (let i = -3; i <= 3; i++) {
+    const x = dToX(i);
+    dCtx.beginPath(); dCtx.moveTo(x, 0); dCtx.lineTo(x, dHeight); dCtx.stroke();
+  }
+  for (let i = 0; i <= 8; i+=2) {
+    const y = dToY(i);
+    dCtx.beginPath(); dCtx.moveTo(0, y); dCtx.lineTo(dWidth, y); dCtx.stroke();
+  }
+  for (let i = -1; i >= -1; i--) {
+    const y = dToY(i);
+    dCtx.beginPath(); dCtx.moveTo(0, y); dCtx.lineTo(dWidth, y); dCtx.stroke();
+  }
+
+  dCtx.strokeStyle = 'rgba(139,148,158,0.4)';
+  dCtx.lineWidth = 1.5;
+  const dzeroX = dToX(0), dzeroY = dToY(0);
+  dCtx.beginPath(); dCtx.moveTo(0, dzeroY); dCtx.lineTo(dWidth, dzeroY); dCtx.stroke();
+  dCtx.beginPath(); dCtx.moveTo(dzeroX, 0); dCtx.lineTo(dzeroX, dHeight); dCtx.stroke();
+  drawArrow(dCtx, dWidth - 10, dzeroY, dWidth, dzeroY);
+  drawArrow(dCtx, dzeroX, 10, dzeroX, 0);
+
+  dCtx.fillStyle = 'rgba(139,148,158,0.6)';
+  dCtx.font = '11px monospace';
+  dCtx.textAlign = 'center';
+  for (let i = -3; i <= 3; i++) if (i !== 0) {
+    dCtx.fillText(i.toString(), dToX(i), dzeroY + 18);
+  }
+  dCtx.textAlign = 'right';
+  for (let i = 0; i <= 8; i+=2) {
+    dCtx.fillText(i.toString(), dzeroX - 8, dToY(i) + 4);
+  }
+  dCtx.fillText('-1', dzeroX - 8, dToY(-1) + 4);
+
+  if (state.tracePoints.length > 1) {
+    dCtx.strokeStyle = '#a371f7';
+    dCtx.lineWidth = 2.5;
+    dCtx.lineCap = 'round';
+    dCtx.lineJoin = 'round';
+    dCtx.beginPath();
+    state.tracePoints.forEach((pt, i) => {
+      const px = dToX(pt.x);
+      const py = dToY(pt.y);
+      if (i === 0) dCtx.moveTo(px, py);
+      else dCtx.lineTo(px, py);
+    });
+    dCtx.stroke();
+  }
+
+  dCtx.strokeStyle = 'rgba(163,113,247,0.2)';
+  dCtx.lineWidth = 1.5;
+  dCtx.setLineDash([6, 4]);
+  dCtx.beginPath();
+  const steps = 200;
+  for (let i = 0; i <= steps; i++) {
+    const x = M.dxMin + (M.dxMax - M.dxMin) * i / steps;
+    const y = fp(x);
+    if (i === 0) dCtx.moveTo(dToX(x), dToY(y));
+    else dCtx.lineTo(dToX(x), dToY(y));
+  }
+  dCtx.stroke();
+  dCtx.setLineDash([]);
+
+  const cx = dToX(state.x);
+  const cy = dToY(fp(state.x));
+  dCtx.fillStyle = '#a371f7';
+  dCtx.shadowColor = '#a371f7';
+  dCtx.shadowBlur = 16;
+  dCtx.beginPath(); dCtx.arc(cx, cy, 8, 0, Math.PI*2); dCtx.fill();
+  dCtx.shadowBlur = 0;
+
+  dCtx.strokeStyle = 'rgba(163,113,247,0.4)';
+  dCtx.lineWidth = 1;
+  dCtx.setLineDash([3, 3]);
+  dCtx.beginPath(); dCtx.moveTo(cx, cy); dCtx.lineTo(cx, dzeroY); dCtx.stroke();
+  dCtx.beginPath(); dCtx.moveTo(0, cy); dCtx.lineTo(cx, cy); dCtx.stroke();
+  dCtx.setLineDash([]);
+
+  dCtx.fillStyle = '#a371f7';
+  dCtx.font = 'bold 13px monospace';
+  dCtx.textAlign = 'left';
+  dCtx.fillText(`f'(${state.x.toFixed(2)}) = ${fp(state.x).toFixed(2)}`, cx + 12, cy - 12);
+}
+
+function render() {
+  ctx.clearRect(0, 0, width, height);
+  drawAxes();
+  drawFunction();
+  const info = drawTangentAndSecant();
+  drawDerivativeCanvas();
+
+  document.getElementById('infoX').textContent = state.x.toFixed(2);
+  document.getElementById('infoFx').textContent = f(state.x).toFixed(2);
+  document.getElementById('infoSlope').textContent = info.slope.toFixed(2);
+  document.getElementById('infoSecant').textContent = info.secantSlope.toFixed(2);
+  document.getElementById('infoDx').textContent = state.dx.toFixed(2);
+  document.getElementById('xValue').textContent = state.x.toFixed(2);
+
+  const progress = (state.t * 100).toFixed(0);
+  document.getElementById('timeValue').textContent = `${progress}%`;
+  document.getElementById('timeSlider').value = progress;
+  document.getElementById('xSlider').value = Math.round((state.x - M.xMin) / (M.xMax - M.xMin) * 600 - 300);
+  document.getElementById('progressFill').style.width = `${progress}%`;
+}
+
+function animate() {
+  if (!state.playing) return;
+
+  const period = 20000 / state.speed;
+  const elapsed = (performance.now() / period) % 2;
+  
+  if (elapsed < 1) {
+    state.t = elapsed;
+    state.x = -3 + 6 * easeInOutCubic(elapsed);
+    state.dx = Math.max(0.05, 1 * (1 - elapsed * 0.95));
+    state.showSecant = true;
+  } else {
+    state.t = elapsed - 1;
+    state.x = 3 - 6 * easeInOutCubic(state.t);
+    state.dx = 0.05;
+    state.showSecant = false;
+  }
+
+  if (state.tracePoints.length === 0 || Math.abs(state.tracePoints[state.tracePoints.length - 1].x - state.x) > 0.02) {
+    state.tracePoints.push({ x: state.x, y: fp(state.x) });
+    if (state.tracePoints.length > 600) state.tracePoints.shift();
+  }
+
+  render();
+  state.animationId = requestAnimationFrame(animate);
+}
+
+function easeInOutCubic(t) {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+
+function play() {
+  state.playing = true;
+  document.getElementById('playBtn').disabled = true;
+  document.getElementById('pauseBtn').disabled = false;
+  animate();
+}
+
+function pause() {
+  state.playing = false;
+  document.getElementById('playBtn').disabled = false;
+  document.getElementById('pauseBtn').disabled = true;
+  if (state.animationId) cancelAnimationFrame(state.animationId);
+}
+
+function reset() {
+  pause();
+  state.t = 0;
+  state.x = 0;
+  state.dx = 1;
+  state.tracePoints = [];
+  state.showSecant = true;
+  render();
+}
+
+function setSlow(slow) {
+  state.speed = slow ? 0.2 : 1;
+  document.getElementById('slowBtn').textContent = slow ? '⚡ 正速' : '🐢 慢速';
+}
+
+document.getElementById('playBtn').addEventListener('click', play);
+document.getElementById('pauseBtn').addEventListener('click', pause);
+document.getElementById('resetBtn').addEventListener('click', reset);
+document.getElementById('slowBtn').addEventListener('click', () => setSlow(state.speed === 1));
+
+document.getElementById('timeSlider').addEventListener('input', (e) => {
+  const wasPlaying = state.playing;
+  pause();
+  state.t = parseInt(e.target.value) / 100;
+  if (state.t < 1) {
+    state.x = -3 + 6 * easeInOutCubic(state.t);
+    state.dx = Math.max(0.05, 1 * (1 - state.t * 0.95));
+    state.showSecant = true;
+  } else {
+    const rt = state.t - 1;
+    state.x = 3 - 6 * easeInOutCubic(rt);
+    state.dx = 0.05;
+    state.showSecant = false;
+  }
+  state.tracePoints = [];
+  const steps = Math.round(state.t * 600);
+  for (let i = 0; i <= steps; i++) {
+    const tt = i / 600;
+    let xx;
+    if (tt < 1) xx = -3 + 6 * easeInOutCubic(tt);
+    else xx = 3 - 6 * easeInOutCubic(tt - 1);
+    state.tracePoints.push({ x: xx, y: fp(xx) });
+  }
+  render();
+  if (wasPlaying) play();
+});
+
+document.getElementById('xSlider').addEventListener('input', (e) => {
+  const wasPlaying = state.playing;
+  pause();
+  const val = parseInt(e.target.value);
+  state.x = M.xMin + (val + 300) / 600 * (M.xMax - M.xMin);
+  render();
+  if (wasPlaying) play();
+});
+
+window.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.code === 'Space') { e.preventDefault(); state.playing ? pause() : play(); }
+  if (e.code === 'ArrowLeft') { state.t = Math.max(0, state.t - 0.01); render(); }
+  if (e.code === 'ArrowRight') { state.t = Math.min(2, state.t + 0.01); render(); }
+  if (e.code === 'KeyR') { reset(); }
+});
+
+render();
+
+function checkVideoUrlInjected() {
+  const video = document.getElementById('mathVideo');
+  const source = video.querySelector('source');
+  const downloadLink = document.getElementById('videoDownloadLink');
+  const videoSection = document.getElementById('videoSection');
+  
+  if (source && source.src && !source.src.includes('{{VIDEO_URL:')) {
+    videoSection.style.display = 'block';
+    if (downloadLink) {
+      downloadLink.href = source.src;
+    }
+  } else {
+    setTimeout(checkVideoUrlInjected, 1000);
+  }
+}
+
+document.addEventListener('DOMContentLoaded', checkVideoUrlInjected);
+
+// 导出供录制用的 seek 接口
+window.__API = {
+  seek: (t) => {
+    state.t = t * 2;
+    if (state.t < 1) {
+      state.x = -3 + 6 * easeInOutCubic(state.t);
+      state.dx = Math.max(0.05, 1 * (1 - state.t * 0.95));
+      state.showSecant = true;
+    } else {
+      const rt = state.t - 1;
+      state.x = 3 - 6 * easeInOutCubic(rt);
+      state.dx = 0.05;
+      state.showSecant = false;
+    }
+    state.tracePoints = [];
+    const steps = Math.round(state.t * 300);
+    for (let i = 0; i <= steps; i++) {
+      const tt = i / 300;
+      let xx;
+      if (tt < 1) xx = -3 + 6 * easeInOutCubic(tt);
+      else xx = 3 - 6 * easeInOutCubic(tt - 1);
+      state.tracePoints.push({ x: xx, y: fp(xx) });
+    }
+    render();
+  },
+  getDuration: () => 20
+};
+</script>
+</body>
+</html>
